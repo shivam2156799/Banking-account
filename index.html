@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banking Account Management System</title>
+  <style>
+    :root {
+      --bg-1: #f5efe3;
+      --bg-2: #dbe8f4;
+      --ink: #1b2a41;
+      --muted: #4e5f78;
+      --card: #ffffff;
+      --accent: #005f73;
+      --accent-2: #0a9396;
+      --shadow: 0 12px 30px rgba(16, 34, 53, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 20%, rgba(10, 147, 150, 0.2), transparent 40%),
+        radial-gradient(circle at 80% 15%, rgba(219, 232, 244, 0.8), transparent 42%),
+        linear-gradient(130deg, var(--bg-1), var(--bg-2));
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .shell {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+      animation: fadeIn 0.45s ease-out;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.6rem, 2.5vw, 2.4rem);
+      letter-spacing: 0.02em;
+    }
+
+    .sub {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .go-operations {
+      text-decoration: none;
+      color: #fff;
+      font-weight: 700;
+      background: linear-gradient(135deg, #1f4d76, #3386b9);
+      border-radius: 10px;
+      padding: 11px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.15rem;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin: 8px 0 4px;
+    }
+
+    input,
+    select,
+    button,
+    textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #ced7e2;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid rgba(10, 147, 150, 0.35);
+      border-color: var(--accent-2);
+    }
+
+    button {
+      margin-top: 12px;
+      border: none;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+      font-weight: 600;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
+
+    .note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    #status {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(-3px);
+      transition: all 0.18s ease;
+      min-height: 22px;
+    }
+
+    #status.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #status.ok {
+      background: rgba(42, 157, 143, 0.14);
+      color: #0b5e4a;
+      border: 1px solid rgba(42, 157, 143, 0.45);
+    }
+
+    #status.error {
+      background: rgba(164, 22, 26, 0.11);
+      color: #7d1216;
+      border: 1px solid rgba(164, 22, 26, 0.36);
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    .statement {
+      background: #f6f9fc;
+      border: 1px solid #d5dfeb;
+      border-radius: 12px;
+      padding: 12px;
+      white-space: pre-wrap;
+      min-height: 220px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.88rem;
+      overflow: auto;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid #d5dfeb;
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+      background: #fff;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e7edf4;
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: #eff5fb;
+      color: #2f4059;
+      font-weight: 700;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      body {
+        padding: 14px;
+      }
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div>
+        <h1>Banking Account Management System</h1>
+        <p class="sub">Create accounts and review statements here. Deposit, withdraw, and apply-interest actions are on a separate page.</p>
+      </div>
+      <a class="go-operations" href="operations.html">Open Operations Page</a>
+    </header>
+
+    <div id="status" aria-live="polite"></div>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Create Account</h2>
+        <label for="accountType">Account Type</label>
+        <select id="accountType">
+          <option value="savings">SavingsAccount</option>
+          <option value="current">CurrentAccount</option>
+        </select>
+
+        <div class="row">
+          <div>
+            <label for="accNo">Account Number</label>
+            <input id="accNo" type="text" placeholder="S001 / C001" />
+          </div>
+          <div>
+            <label for="holderName">Holder Name</label>
+            <input id="holderName" type="text" placeholder="Aman" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="openingBalance">Opening Balance</label>
+            <input id="openingBalance" type="number" min="0" step="0.01" value="0" />
+          </div>
+          <div>
+            <label id="extraLabel" for="extraValue">Interest Rate</label>
+            <input id="extraValue" type="number" min="0" step="0.01" value="0.04" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label id="extraLabel2" for="extraValue2">Minimum Balance</label>
+            <input id="extraValue2" type="number" min="0" step="0.01" value="500" />
+          </div>
+          <div>
+            <button id="createAccountBtn" type="button">Create Account</button>
+          </div>
+        </div>
+
+        <div class="note">Savings uses Interest Rate + Minimum Balance. Current uses Overdraft Limit.</div>
+      </div>
+
+      <div class="card">
+        <h2>Quick Navigation</h2>
+        <p class="sub">All operations are split into dedicated actions on the operations page.</p>
+        <a class="go-operations" href="operations.html" style="display: inline-block; margin-top: 8px;">Go To Deposit / Withdraw / Interest</a>
+      </div>
+
+      <div class="card wide">
+        <h2>Accounts</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Account No.</th>
+                <th>Holder</th>
+                <th>Type</th>
+                <th>Balance</th>
+              </tr>
+            </thead>
+            <tbody id="accountsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card wide">
+        <h2>Statement</h2>
+        <div class="row">
+          <div>
+            <label for="statementAccNo">Account Number</label>
+            <input id="statementAccNo" type="text" placeholder="S001" />
+          </div>
+          <div>
+            <button id="showStatementBtn" type="button">Show Statement</button>
+          </div>
+        </div>
+        <div id="statementBox" class="statement">Statement output will appear here.</div>
+      </div>
+    </section>
+  </div>
+
+  <script src="bank-core.js"></script>
+  <script>
+    const bank = window.BankingCore.loadBank();
+
+    const el = {
+      accountType: document.getElementById("accountType"),
+      accNo: document.getElementById("accNo"),
+      holderName: document.getElementById("holderName"),
+      openingBalance: document.getElementById("openingBalance"),
+      extraLabel: document.getElementById("extraLabel"),
+      extraLabel2: document.getElementById("extraLabel2"),
+      extraValue: document.getElementById("extraValue"),
+      extraValue2: document.getElementById("extraValue2"),
+      createAccountBtn: document.getElementById("createAccountBtn"),
+      statementAccNo: document.getElementById("statementAccNo"),
+      showStatementBtn: document.getElementById("showStatementBtn"),
+      statementBox: document.getElementById("statementBox"),
+      accountsTableBody: document.getElementById("accountsTableBody"),
+      status: document.getElementById("status")
+    };
+
+    function showStatus(message, isError = false) {
+      el.status.textContent = message;
+      el.status.className = `show ${isError ? "error" : "ok"}`;
+    }
+
+    function parsePositiveNumber(input, label, allowZero = true) {
+      const value = Number(input);
+      if (!Number.isFinite(value) || (allowZero ? value < 0 : value <= 0)) {
+        throw new Error(`${label} is invalid.`);
+      }
+      return value;
+    }
+
+    function updateAccountTypeFields() {
+      if (el.accountType.value === "savings") {
+        el.extraLabel.textContent = "Interest Rate (e.g. 0.04)";
+        el.extraLabel2.textContent = "Minimum Balance";
+        el.extraValue.value = "0.04";
+        el.extraValue2.value = "500";
+      } else {
+        el.extraLabel.textContent = "Overdraft Limit";
+        el.extraLabel2.textContent = "Reserved";
+        el.extraValue.value = "1000";
+        el.extraValue2.value = "0";
+      }
+    }
+
+    function refreshAccountsTable() {
+      el.accountsTableBody.innerHTML = "";
+      bank.accounts.forEach((account) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${account.accountNumber}</td>
+          <td>${account.holderName}</td>
+          <td>${account.constructor.name}</td>
+          <td>${account.balance.toFixed(2)}</td>
+        `;
+        el.accountsTableBody.appendChild(row);
+      });
+    }
+
+    function createAccount() {
+      const accountNumber = el.accNo.value.trim();
+      const holderName = el.holderName.value.trim();
+      const openingBalance = parsePositiveNumber(el.openingBalance.value, "Opening balance");
+
+      if (!accountNumber || !holderName) {
+        throw new Error("Account number and holder name are required.");
+      }
+
+      if (el.accountType.value === "savings") {
+        const interestRate = parsePositiveNumber(el.extraValue.value, "Interest rate");
+        const minimumBalance = parsePositiveNumber(el.extraValue2.value, "Minimum balance");
+        bank.createSavingsAccount(accountNumber, holderName, openingBalance, interestRate, minimumBalance);
+      } else {
+        const overdraftLimit = parsePositiveNumber(el.extraValue.value, "Overdraft limit");
+        bank.createCurrentAccount(accountNumber, holderName, openingBalance, overdraftLimit);
+      }
+
+      window.BankingCore.saveBank(bank);
+      refreshAccountsTable();
+      showStatus(`Account ${accountNumber} created successfully.`);
+    }
+
+    function showStatement() {
+      const accountNumber = el.statementAccNo.value.trim();
+      el.statementBox.textContent = bank.statement(accountNumber);
+      showStatus(`Statement displayed for ${accountNumber}.`);
+    }
+
+    el.accountType.addEventListener("change", updateAccountTypeFields);
+
+    el.createAccountBtn.addEventListener("click", () => {
+      try {
+        createAccount();
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    });
+
+    el.showStatementBtn.addEventListener("click", () => {
+      try {
+        showStatement();
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    });
+
+    const seeded = window.BankingCore.seedDemoData(bank);
+    if (seeded) {
+      window.BankingCore.saveBank(bank);
+    }
+
+    refreshAccountsTable();
+    updateAccountTypeFields();
+    showStatus(seeded ? "Demo accounts loaded: S001 and C001." : "Bank data loaded from local storage.");
+  </script>
+</body>
+</html>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account Operations</title>
+  <style>
+    :root {
+      --bg-1: #fff8eb;
+      --bg-2: #d9f0ef;
+      --ink: #18314f;
+      --muted: #48617b;
+      --card: #ffffff;
+      --accent: #0b6e4f;
+      --accent-2: #23a67a;
+      --danger: #b02a37;
+      --ok: #1e8e63;
+      --shadow: 0 12px 30px rgba(19, 35, 54, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 16%, rgba(35, 166, 122, 0.18), transparent 40%),
+        radial-gradient(circle at 90% 10%, rgba(217, 240, 239, 0.9), transparent 45%),
+        linear-gradient(130deg, var(--bg-1), var(--bg-2));
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .shell {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+      animation: fadeIn 0.45s ease-out;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+      letter-spacing: 0.02em;
+    }
+
+    .sub {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .back-link {
+      text-decoration: none;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #234a67, #2e6f95);
+      padding: 11px 14px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    #status {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(-3px);
+      transition: all 0.18s ease;
+      min-height: 22px;
+    }
+
+    #status.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #status.ok {
+      background: rgba(30, 142, 99, 0.15);
+      color: #0f5f40;
+      border: 1px solid rgba(30, 142, 99, 0.44);
+    }
+
+    #status.error {
+      background: rgba(176, 42, 55, 0.12);
+      color: #7a1824;
+      border: 1px solid rgba(176, 42, 55, 0.35);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.12rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin: 8px 0 4px;
+    }
+
+    input,
+    button,
+    textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #ced7e2;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: 2px solid rgba(35, 166, 122, 0.32);
+      border-color: var(--accent-2);
+    }
+
+    button {
+      margin-top: 12px;
+      border: none;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+      font-weight: 700;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
+
+    .danger {
+      background: linear-gradient(135deg, #8f1f2b, #bf4353);
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    .report {
+      background: #f6fbfa;
+      border: 1px solid #d5e9e3;
+      border-radius: 12px;
+      padding: 12px;
+      white-space: pre-wrap;
+      min-height: 70px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.88rem;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid #d5dfeb;
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+      background: #fff;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e7edf4;
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: #eff5fb;
+      color: #2f4059;
+      font-weight: 700;
+    }
+
+    @media (max-width: 940px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      body {
+        padding: 14px;
+      }
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div>
+        <h1>Account Operations</h1>
+        <p class="sub">Separate operations page for Deposit, Withdraw, and Apply Interest To All Accounts.</p>
+      </div>
+      <a class="back-link" href="index.html">Back To Main Page</a>
+    </header>
+
+    <div id="status" aria-live="polite"></div>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Deposit</h2>
+        <label for="depAccNo">Account Number</label>
+        <input id="depAccNo" type="text" placeholder="S001" />
+
+        <label for="depAmount">Amount</label>
+        <input id="depAmount" type="number" min="0" step="0.01" value="0" />
+
+        <button id="depositBtn" type="button">Deposit Amount</button>
+      </div>
+
+      <div class="card">
+        <h2>Withdraw</h2>
+        <label for="withAccNo">Account Number</label>
+        <input id="withAccNo" type="text" placeholder="S001" />
+
+        <label for="withAmount">Amount</label>
+        <input id="withAmount" type="number" min="0" step="0.01" value="0" />
+
+        <button id="withdrawBtn" class="danger" type="button">Withdraw Amount</button>
+      </div>
+
+      <div class="card">
+        <h2>Apply Interest</h2>
+        <p class="sub">Applies interest to every account. Current accounts receive 0 by design.</p>
+        <button id="applyInterestBtn" type="button">Apply Interest To All</button>
+        <div id="interestReport" class="report" style="margin-top: 12px;">Report will appear here.</div>
+      </div>
+
+      <div class="card">
+        <h2>Delete Account</h2>
+        <label for="delAccNo">Account Number</label>
+        <input id="delAccNo" type="text" placeholder="S001" />
+
+        <button id="deleteAccountBtn" class="danger" type="button">Delete Account</button>
+        <p class="sub">This permanently removes the account from this browser's saved data.</p>
+      </div>
+
+      <div class="card wide">
+        <h2>Accounts Snapshot</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Account No.</th>
+                <th>Holder</th>
+                <th>Type</th>
+                <th>Balance</th>
+              </tr>
+            </thead>
+            <tbody id="accountsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="bank-core.js"></script>
+  <script>
+    const bank = window.BankingCore.loadBank();
+
+    const el = {
+      depAccNo: document.getElementById("depAccNo"),
+      depAmount: document.getElementById("depAmount"),
+      depositBtn: document.getElementById("depositBtn"),
+      withAccNo: document.getElementById("withAccNo"),
+      withAmount: document.getElementById("withAmount"),
+      withdrawBtn: document.getElementById("withdrawBtn"),
+      applyInterestBtn: document.getElementById("applyInterestBtn"),
+      delAccNo: document.getElementById("delAccNo"),
+      deleteAccountBtn: document.getElementById("deleteAccountBtn"),
+      interestReport: document.getElementById("interestReport"),
+      accountsTableBody: document.getElementById("accountsTableBody"),
+      status: document.getElementById("status")
+    };
+
+    function showStatus(message, isError = false) {
+      el.status.textContent = message;
+      el.status.className = `show ${isError ? "error" : "ok"}`;
+    }
+
+    function parsePositiveNumber(input, label, allowZero = true) {
+      const value = Number(input);
+      if (!Number.isFinite(value) || (allowZero ? value < 0 : value <= 0)) {
+        throw new Error(`${label} is invalid.`);
+      }
+      return value;
+    }
+
+    function refreshAccountsTable() {
+      el.accountsTableBody.innerHTML = "";
+      bank.accounts.forEach((account) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${account.accountNumber}</td>
+          <td>${account.holderName}</td>
+          <td>${account.constructor.name}</td>
+          <td>${account.balance.toFixed(2)}</td>
+        `;
+        el.accountsTableBody.appendChild(row);
+      });
+    }
+
+    function runDeposit() {
+      const accountNumber = el.depAccNo.value.trim();
+      const amount = parsePositiveNumber(el.depAmount.value, "Deposit amount", false);
+      bank.deposit(accountNumber, amount);
+      window.BankingCore.saveBank(bank);
+      refreshAccountsTable();
+      showStatus(`Deposited ${amount.toFixed(2)} into ${accountNumber}.`);
+    }
+
+    function runWithdraw() {
+      const accountNumber = el.withAccNo.value.trim();
+      const amount = parsePositiveNumber(el.withAmount.value, "Withdraw amount", false);
+      bank.withdraw(accountNumber, amount);
+      window.BankingCore.saveBank(bank);
+      refreshAccountsTable();
+      showStatus(`Withdrew ${amount.toFixed(2)} from ${accountNumber}.`);
+    }
+
+    function runInterest() {
+      const report = bank.applyInterestToAllAccounts();
+      window.BankingCore.saveBank(bank);
+      refreshAccountsTable();
+
+      const text = report.length
+        ? report.map((r) => `${r.accountNumber}: ${r.interest.toFixed(2)}`).join("\n")
+        : "No accounts available.";
+
+      el.interestReport.textContent = text;
+      showStatus("Interest applied to all accounts.");
+    }
+
+    function runDeleteAccount() {
+      const accountNumber = el.delAccNo.value.trim();
+      if (!accountNumber) {
+        throw new Error("Account number is required.");
+      }
+
+      bank.deleteAccount(accountNumber);
+      window.BankingCore.saveBank(bank);
+      refreshAccountsTable();
+      showStatus(`Account ${accountNumber} deleted.`);
+    }
+
+    el.depositBtn.addEventListener("click", () => {
+      try {
+        runDeposit();
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    });
+
+    el.withdrawBtn.addEventListener("click", () => {
+      try {
+        runWithdraw();
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    });
+
+    el.applyInterestBtn.addEventListener("click", () => {
+      try {
+        runInterest();
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    });
+
+    el.deleteAccountBtn.addEventListener("click", () => {
+      try {
+        runDeleteAccount();
+      } catch (err) {
+        showStatus(err.message, true);
+      }
+    });
+
+    refreshAccountsTable();
+    showStatus("Operations page ready.");
+  </script>
+</body>
+</html>
