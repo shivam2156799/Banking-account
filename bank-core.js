@@ -22,7 +22,7 @@ class Account {
     this.holderName = holderName;
     this.balance = openingBalance;
     this.transactions = [];
-    this.lastInterestAppliedYear = null;
+  this.lastInterestAppliedYear = null;
 
     if (openingBalance > 0) {
       this.recordTransaction("Opening Balance", openingBalance);
