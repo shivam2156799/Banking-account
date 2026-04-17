@@ -239,10 +239,10 @@
       <div class="card">
         <h2>Deposit</h2>
         <label for="depAccNo">Account Number</label>
-        <input id="depAccNo" type="text" placeholder="S001" />
+        <input id="depAccNo" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="1001" />
 
         <label for="depAmount">Amount</label>
-        <input id="depAmount" type="number" min="0" step="0.01" value="0" />
+        <input id="depAmount" type="number" min="0" step="100" value="0" />
 
         <button id="depositBtn" type="button">Deposit Amount</button>
       </div>
@@ -250,10 +250,10 @@
       <div class="card">
         <h2>Withdraw</h2>
         <label for="withAccNo">Account Number</label>
-        <input id="withAccNo" type="text" placeholder="S001" />
+        <input id="withAccNo" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="1001" />
 
         <label for="withAmount">Amount</label>
-        <input id="withAmount" type="number" min="0" step="0.01" value="0" />
+        <input id="withAmount" type="number" min="0" step="100" value="0" />
 
         <button id="withdrawBtn" class="danger" type="button">Withdraw Amount</button>
       </div>
@@ -268,7 +268,7 @@
       <div class="card">
         <h2>Delete Account</h2>
         <label for="delAccNo">Account Number</label>
-        <input id="delAccNo" type="text" placeholder="S001" />
+        <input id="delAccNo" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="1001" />
 
         <button id="deleteAccountBtn" class="danger" type="button">Delete Account</button>
         <p class="sub">This permanently removes the account from this browser's saved data.</p>
@@ -325,6 +325,14 @@
       return value;
     }
 
+    function parseAccountNumber(input) {
+      const accountNumber = input.trim();
+      if (!/^\d+$/.test(accountNumber)) {
+        throw new Error("Account number must contain digits only.");
+      }
+      return accountNumber;
+    }
+
     function refreshAccountsTable() {
       el.accountsTableBody.innerHTML = "";
       bank.accounts.forEach((account) => {
@@ -340,7 +348,7 @@
     }
 
     function runDeposit() {
-      const accountNumber = el.depAccNo.value.trim();
+      const accountNumber = parseAccountNumber(el.depAccNo.value);
       const amount = parsePositiveNumber(el.depAmount.value, "Deposit amount", false);
       bank.deposit(accountNumber, amount);
       window.BankingCore.saveBank(bank);
@@ -349,7 +357,7 @@
     }
 
     function runWithdraw() {
-      const accountNumber = el.withAccNo.value.trim();
+      const accountNumber = parseAccountNumber(el.withAccNo.value);
       const amount = parsePositiveNumber(el.withAmount.value, "Withdraw amount", false);
       bank.withdraw(accountNumber, amount);
       window.BankingCore.saveBank(bank);
@@ -362,19 +370,19 @@
       window.BankingCore.saveBank(bank);
       refreshAccountsTable();
 
-      const text = report.length
-        ? report.map((r) => `${r.accountNumber}: ${r.interest.toFixed(2)}`).join("\n")
-        : "No accounts available.";
+      const savingsReport = report.filter((r) => r.accountType === "SavingsAccount");
+      const text = savingsReport.length
+        ? savingsReport
+            .map((r) => `${r.accountNumber}: ${r.applied ? r.interest.toFixed(2) : "Already applied this year"}`)
+            .join("\n")
+        : "No savings accounts available.";
 
       el.interestReport.textContent = text;
-      showStatus("Interest applied to all accounts.");
+      showStatus("Interest processed for savings accounts.");
     }
 
     function runDeleteAccount() {
-      const accountNumber = el.delAccNo.value.trim();
-      if (!accountNumber) {
-        throw new Error("Account number is required.");
-      }
+      const accountNumber = parseAccountNumber(el.delAccNo.value);
 
       bank.deleteAccount(accountNumber);
       window.BankingCore.saveBank(bank);

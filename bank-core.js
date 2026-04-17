@@ -22,6 +22,7 @@ class Account {
     this.holderName = holderName;
     this.balance = openingBalance;
     this.transactions = [];
+    this.lastInterestAppliedYear = null;
 
     if (openingBalance > 0) {
       this.recordTransaction("Opening Balance", openingBalance);
@@ -49,12 +50,18 @@ class Account {
   }
 
   applyInterest() {
+    const currentYear = new Date().getFullYear();
+    if (this.lastInterestAppliedYear === currentYear) {
+      return { interest: 0, applied: false };
+    }
+
     const interest = this.calculateInterest();
     if (interest > 0) {
       this.balance += interest;
       this.recordTransaction("Interest Credited", interest);
     }
-    return interest;
+    this.lastInterestAppliedYear = currentYear;
+    return { interest, applied: true };
   }
 
   miniStatement() {
@@ -135,13 +142,24 @@ class BankingAccountManagementSystem {
     this.accounts = new Map();
   }
 
+  normalizeAccountNumber(accountNumber) {
+    const normalized = String(accountNumber ?? "").trim();
+    if (!/^\d+$/.test(normalized)) {
+      throw new Error("Account number must contain digits only.");
+    }
+    return normalized;
+  }
+
   ensureNotExists(accountNumber) {
+    accountNumber = this.normalizeAccountNumber(accountNumber);
     if (this.accounts.has(accountNumber)) {
       throw new Error(`Account ${accountNumber} already exists.`);
     }
+    return accountNumber;
   }
 
   getAccount(accountNumber) {
+    accountNumber = this.normalizeAccountNumber(accountNumber);
     if (!this.accounts.has(accountNumber)) {
       throw new Error(`Account ${accountNumber} not found.`);
     }
@@ -149,12 +167,12 @@ class BankingAccountManagementSystem {
   }
 
   createSavingsAccount(accountNumber, holderName, openingBalance, interestRate, minimumBalance) {
-    this.ensureNotExists(accountNumber);
+    accountNumber = this.ensureNotExists(accountNumber);
     this.accounts.set(accountNumber, new SavingsAccount(accountNumber, holderName, openingBalance, interestRate, minimumBalance));
   }
 
   createCurrentAccount(accountNumber, holderName, openingBalance, overdraftLimit) {
-    this.ensureNotExists(accountNumber);
+    accountNumber = this.ensureNotExists(accountNumber);
     this.accounts.set(accountNumber, new CurrentAccount(accountNumber, holderName, openingBalance, overdraftLimit));
   }
 
@@ -167,6 +185,7 @@ class BankingAccountManagementSystem {
   }
 
   deleteAccount(accountNumber) {
+    accountNumber = this.normalizeAccountNumber(accountNumber);
     if (!this.accounts.has(accountNumber)) {
       throw new Error(`Account ${accountNumber} not found.`);
     }
@@ -176,7 +195,13 @@ class BankingAccountManagementSystem {
   applyInterestToAllAccounts() {
     const report = [];
     this.accounts.forEach((acc, accNo) => {
-      report.push({ accountNumber: accNo, interest: acc.applyInterest() });
+      const result = acc.applyInterest();
+      report.push({
+        accountNumber: accNo,
+        accountType: acc.constructor.name,
+        interest: result.interest,
+        applied: result.applied
+      });
     });
     return report;
   }
@@ -199,6 +224,7 @@ function serializeBank(bank) {
       interestRate: acc.interestRate,
       minimumBalance: acc.minimumBalance,
       overdraftLimit: acc.overdraftLimit,
+      lastInterestAppliedYear: acc.lastInterestAppliedYear,
       transactions: acc.transactions.map((tx) => ({
         type: tx.type,
         amount: tx.amount,
@@ -227,11 +253,61 @@ function deserializeBank(data) {
     }
 
     account.balance = Number(a.balance ?? 0);
+    account.lastInterestAppliedYear = Number.isInteger(a.lastInterestAppliedYear) ? a.lastInterestAppliedYear : null;
     restoreAccountTransactions(account, Array.isArray(a.transactions) ? a.transactions : []);
     bank.accounts.set(account.accountNumber, account);
   });
 
   return bank;
+}
+
+function hasAccountForHolderByType(bank, holderName, typeName) {
+  const normalizedHolderName = holderName.trim().toLowerCase();
+  for (const acc of bank.accounts.values()) {
+    if (acc.constructor.name === typeName && acc.holderName.trim().toLowerCase() === normalizedHolderName) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function getNextAvailableAccountNumber(bank, startingNumber) {
+  let current = Number(startingNumber);
+  while (bank.accounts.has(String(current))) {
+    current += 1;
+  }
+  return String(current);
+}
+
+function migrateBankData(bank) {
+  let changed = false;
+  const riyaAccountNumbers = [];
+
+  bank.accounts.forEach((account, accNo) => {
+    if (String(account.holderName ?? "").trim().toLowerCase() === "riya") {
+      riyaAccountNumbers.push(accNo);
+    }
+  });
+
+  riyaAccountNumbers.forEach((accNo) => {
+    bank.accounts.delete(accNo);
+    changed = true;
+  });
+
+  const holderName = "Shivam Kumar";
+  if (!hasAccountForHolderByType(bank, holderName, "SavingsAccount")) {
+    const savingsAccNo = getNextAvailableAccountNumber(bank, 3001);
+    bank.createSavingsAccount(savingsAccNo, holderName, 10000, 0.05, 1000);
+    changed = true;
+  }
+
+  if (!hasAccountForHolderByType(bank, holderName, "CurrentAccount")) {
+    const currentAccNo = getNextAvailableAccountNumber(bank, 3002);
+    bank.createCurrentAccount(currentAccNo, holderName, 5000, 2000);
+    changed = true;
+  }
+
+  return changed;
 }
 
 function loadBank() {
@@ -240,7 +316,11 @@ function loadBank() {
     if (!raw) {
       return new BankingAccountManagementSystem();
     }
-    return deserializeBank(JSON.parse(raw));
+    const bank = deserializeBank(JSON.parse(raw));
+    if (migrateBankData(bank)) {
+      saveBank(bank);
+    }
+    return bank;
   } catch (err) {
     console.error("Failed to load bank state", err);
     return new BankingAccountManagementSystem();
@@ -256,8 +336,8 @@ function seedDemoData(bank) {
     return false;
   }
 
-  bank.createSavingsAccount("S001", "Aman", 10000, 0.05, 1000);
-  bank.createCurrentAccount("C001", "Riya", 5000, 2000);
+  bank.createSavingsAccount("3001", "Shivam Kumar", 10000, 0.05, 1000);
+  bank.createCurrentAccount("3002", "Shivam Kumar", 5000, 2000);
   return true;
 }
 

@@ -256,7 +256,7 @@
         <div class="row">
           <div>
             <label for="accNo">Account Number</label>
-            <input id="accNo" type="text" placeholder="S001 / C001" />
+            <input id="accNo" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="1001" />
           </div>
           <div>
             <label for="holderName">Holder Name</label>
@@ -267,21 +267,28 @@
         <div class="row">
           <div>
             <label for="openingBalance">Opening Balance</label>
-            <input id="openingBalance" type="number" min="0" step="0.01" value="0" />
+            <input id="openingBalance" type="number" min="0" step="100" value="0" />
           </div>
           <div>
-            <label id="extraLabel" for="extraValue">Interest Rate</label>
-            <input id="extraValue" type="number" min="0" step="0.01" value="0.04" />
+            <button id="createAccountBtn" type="button" style="margin-top: 28px;">Create Account</button>
           </div>
         </div>
 
-        <div class="row">
+        <div id="savingsFields" class="row">
           <div>
-            <label id="extraLabel2" for="extraValue2">Minimum Balance</label>
-            <input id="extraValue2" type="number" min="0" step="0.01" value="500" />
+            <label for="interestRate">Interest Rate (e.g. 0.04)</label>
+            <input id="interestRate" type="number" min="0" step="0.01" value="0.04" />
           </div>
           <div>
-            <button id="createAccountBtn" type="button">Create Account</button>
+            <label for="minimumBalance">Minimum Balance</label>
+            <input id="minimumBalance" type="number" min="0" step="100" value="500" />
+          </div>
+        </div>
+
+        <div id="currentFields" class="row" style="display: none;">
+          <div>
+            <label for="overdraftLimit">Overdraft Limit</label>
+            <input id="overdraftLimit" type="number" min="0" step="100" value="1000" />
           </div>
         </div>
 
@@ -316,7 +323,7 @@
         <div class="row">
           <div>
             <label for="statementAccNo">Account Number</label>
-            <input id="statementAccNo" type="text" placeholder="S001" />
+            <input id="statementAccNo" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="1001" />
           </div>
           <div>
             <button id="showStatementBtn" type="button">Show Statement</button>
@@ -336,10 +343,11 @@
       accNo: document.getElementById("accNo"),
       holderName: document.getElementById("holderName"),
       openingBalance: document.getElementById("openingBalance"),
-      extraLabel: document.getElementById("extraLabel"),
-      extraLabel2: document.getElementById("extraLabel2"),
-      extraValue: document.getElementById("extraValue"),
-      extraValue2: document.getElementById("extraValue2"),
+      savingsFields: document.getElementById("savingsFields"),
+      currentFields: document.getElementById("currentFields"),
+      interestRate: document.getElementById("interestRate"),
+      minimumBalance: document.getElementById("minimumBalance"),
+      overdraftLimit: document.getElementById("overdraftLimit"),
       createAccountBtn: document.getElementById("createAccountBtn"),
       statementAccNo: document.getElementById("statementAccNo"),
       showStatementBtn: document.getElementById("showStatementBtn"),
@@ -361,17 +369,24 @@
       return value;
     }
 
+    function parseAccountNumber(input) {
+      const accountNumber = input.trim();
+      if (!/^\d+$/.test(accountNumber)) {
+        throw new Error("Account number must contain digits only.");
+      }
+      return accountNumber;
+    }
+
     function updateAccountTypeFields() {
       if (el.accountType.value === "savings") {
-        el.extraLabel.textContent = "Interest Rate (e.g. 0.04)";
-        el.extraLabel2.textContent = "Minimum Balance";
-        el.extraValue.value = "0.04";
-        el.extraValue2.value = "500";
+        el.savingsFields.style.display = "grid";
+        el.currentFields.style.display = "none";
+        el.interestRate.value = "0.04";
+        el.minimumBalance.value = "500";
       } else {
-        el.extraLabel.textContent = "Overdraft Limit";
-        el.extraLabel2.textContent = "Reserved";
-        el.extraValue.value = "1000";
-        el.extraValue2.value = "0";
+        el.savingsFields.style.display = "none";
+        el.currentFields.style.display = "grid";
+        el.overdraftLimit.value = "1000";
       }
     }
 
@@ -390,20 +405,20 @@
     }
 
     function createAccount() {
-      const accountNumber = el.accNo.value.trim();
+      const accountNumber = parseAccountNumber(el.accNo.value);
       const holderName = el.holderName.value.trim();
       const openingBalance = parsePositiveNumber(el.openingBalance.value, "Opening balance");
 
-      if (!accountNumber || !holderName) {
-        throw new Error("Account number and holder name are required.");
+      if (!holderName) {
+        throw new Error("Holder name is required.");
       }
 
       if (el.accountType.value === "savings") {
-        const interestRate = parsePositiveNumber(el.extraValue.value, "Interest rate");
-        const minimumBalance = parsePositiveNumber(el.extraValue2.value, "Minimum balance");
+        const interestRate = parsePositiveNumber(el.interestRate.value, "Interest rate");
+        const minimumBalance = parsePositiveNumber(el.minimumBalance.value, "Minimum balance");
         bank.createSavingsAccount(accountNumber, holderName, openingBalance, interestRate, minimumBalance);
       } else {
-        const overdraftLimit = parsePositiveNumber(el.extraValue.value, "Overdraft limit");
+        const overdraftLimit = parsePositiveNumber(el.overdraftLimit.value, "Overdraft limit");
         bank.createCurrentAccount(accountNumber, holderName, openingBalance, overdraftLimit);
       }
 
@@ -413,7 +428,7 @@
     }
 
     function showStatement() {
-      const accountNumber = el.statementAccNo.value.trim();
+      const accountNumber = parseAccountNumber(el.statementAccNo.value);
       el.statementBox.textContent = bank.statement(accountNumber);
       showStatus(`Statement displayed for ${accountNumber}.`);
     }
@@ -443,7 +458,7 @@
 
     refreshAccountsTable();
     updateAccountTypeFields();
-    showStatus(seeded ? "Demo accounts loaded: S001 and C001." : "Bank data loaded from local storage.");
+    showStatus(seeded ? "Demo accounts loaded: 3001 and 3002 for Shivam Kumar." : "Bank data loaded from local storage.");
   </script>
 </body>
 </html>
